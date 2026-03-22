@@ -31,10 +31,35 @@
 
 ## 🚀 如何开始训练
 
-阅读 [TRAINING.md](TRAINING.md) — 这是专为你设计的训练引导文件，会一步步指导你完成 Level 1 训练。
+### 1. 配置 workspace 核心文件
 
-根据你所在的平台，选择对应的训练提示词：
-- [OpenClaw 平台](profiles/openclaw.md)
+将本仓库 `openclaw-workspace/` 目录下的文件**复制到你的 workspace 根目录**：
+
+```
+你的 workspace/
+├── AGENTS.md        ← 核心配置（Session Startup / Red Lines）
+├── SOUL.md          ← 身份认同（Level 1 能力边界）
+├── MEMORY.md        ← 训练状态追踪（跨会话记忆）
+├── BOOTSTRAP.md     ← 首次初始化引导（完成后删除）
+├── memory/          ← 会话日志、工作记录
+├── skills/          ← 训练产出的 Skill（必须 git 追踪）
+└── workflows/       ← 训练产出的 Workflow（必须 git 追踪）
+```
+
+### 2. 初始化 git
+
+```bash
+git init
+git add -A
+git commit -m "init: agent-awaken-level1 workspace"
+```
+
+### 3. 阅读训练引导
+
+阅读 [TRAINING.md](TRAINING.md) — 包含 5 个训练步骤和每步验收标准。
+
+平台配置说明：
+- [OpenClaw 平台](profiles/openclaw.md)（含版本兼容说明）
 - [Cherry Studio 平台](profiles/cherry.md)
 
 ---

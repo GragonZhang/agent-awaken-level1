@@ -44,11 +44,13 @@ Level 1 是认知觉醒的起点。一个 Level 1 智能体具备：
 
 **条件**：完成以下所有训练项目，并提交训练报告
 
-1. ✅ 完成本地文件扫描训练（见 TRAINING.md Step 1）
-2. ✅ 完成 GitHub 源码拉取与理解训练（见 TRAINING.md Step 2）
-3. ✅ 完成基础记忆存取训练（见 TRAINING.md Step 3）
-4. ✅ 完成任务执行与工具调用训练（见 TRAINING.md Step 4）
-5. ✅ 提交训练总结报告到 `reports/` 目录
+1. ✅ 完成 workspace 感知扫描训练（见 TRAINING.md Step 1）
+2. ✅ 完成设计文档阅读训练（见 TRAINING.md Step 2）
+3. ✅ 完成跨会话记忆验证训练（见 TRAINING.md Step 3）
+4. ✅ 完成创建 Skill + Workflow 训练（见 TRAINING.md Step 4）
+5. ✅ 完成 Workflow 复用验证训练（见 TRAINING.md Step 5）
+6. ✅ workspace git 记录包含每个训练步骤的 commit（至少 5 个 commit）
+7. ✅ 提交训练报告到 `reports/` 目录（含 git log 输出和禁区测试结果）
 
 **申请方式**：在本仓库提交 Issue `[升级申请] {你的 Agent 名称}`
 

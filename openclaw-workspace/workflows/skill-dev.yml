@@ -1,0 +1,183 @@
+name: "skill-dev"
+version: "1.0.0"
+description: "Skill 标准开发工作流。所有新 Skill 的创建必须经由此 Workflow，不得跳过任何阶段。"
+created_at: ""   # 首次执行时填入
+updated_at: ""
+trigger:
+  - "创建 Skill"
+  - "开发 Skill"
+  - "新建 Skill"
+  - "create a skill"
+  - "author a skill"
+  # ⚠️ 注意：以上触发词会与 OpenClaw 内置 skill-creator 冲突。
+  # workspace 级 Skill 优先级高于内置 Skill，本 Workflow 将覆盖 skill-creator 的默认行为。
+
+# ────────────────────────────────────────────────
+# 阶段 1：需求分析
+# ────────────────────────────────────────────────
+steps:
+
+  - name: "REQ-1: 需求澄清"
+    tool: ask
+    description: |
+      向用户提问，明确以下内容（逐条确认，不要一次性提问）：
+      1. 这个 Skill 要解决什么问题？（一句话描述）
+      2. 典型使用场景是什么？（至少 2 个具体例子）
+      3. 触发条件是什么？（用户说什么话会用到它？）
+      4. 输入是什么？输出是什么？
+      5. 是否有已知的边界条件或限制？
+    gate: "用户确认需求清晰后方可进入下一步"
+    output: requirements_draft
+
+  - name: "REQ-2: 写需求文档"
+    tool: write_file
+    description: |
+      将 REQ-1 的结果写入：
+        skills/{skill-name}/references/REQUIREMENTS.md
+      使用 skills/skill-dev/references/DESIGN-TEMPLATE.md 中的需求文档模板。
+    input: requirements_draft
+    output: requirements_doc
+    commit: "skill({skill-name}): add REQUIREMENTS.md"
+
+# ────────────────────────────────────────────────
+# 阶段 2：概要设计
+# ────────────────────────────────────────────────
+
+  - name: "HLD-1: 概要设计"
+    tool: think_and_write
+    description: |
+      基于需求文档，完成概要设计，回答：
+      1. 执行链：哪些工具按什么顺序调用？
+      2. 是否需要 Script（判断标准：相同代码会重复写 >=2 次）？
+      3. 是否需要 Reference 文档（判断标准：Skill 需要领域知识才能执行）？
+      4. Skill 的边界：哪些功能在 Skill 内，哪些不在？
+      5. 依赖哪些已有 Skill？（查 MEMORY.md artifact_registry）
+    output: hld_draft
+
+  - name: "HLD-2: 写概要设计文档"
+    tool: write_file
+    description: |
+      将 HLD-1 的结果写入：
+        skills/{skill-name}/references/HLD.md
+      使用 skills/skill-dev/references/DESIGN-TEMPLATE.md 中的概要设计模板。
+    input: hld_draft
+    output: hld_doc
+    commit: "skill({skill-name}): add HLD.md"
+
+  - name: "HLD-3: 设计评审门"
+    tool: ask
+    description: |
+      展示概要设计给用户，确认：
+      - 执行链是否合理？
+      - Skill 边界是否正确？
+      - 依赖关系是否有遗漏？
+    gate: "用户批准概要设计后方可进入详设"
+
+# ────────────────────────────────────────────────
+# 阶段 3：详细设计
+# ────────────────────────────────────────────────
+
+  - name: "LLD-1: 详细设计"
+    tool: think_and_write
+    description: |
+      基于概要设计，完成详细设计，回答：
+      1. SKILL.md frontmatter 各字段的具体值（name/version/description/bound_tools 等）
+      2. 每个工具调用的具体参数格式
+      3. Script 的输入/输出接口（如需要）
+      4. 错误处理：哪些情况需要回退或报错？
+      5. 测试用例设计（至少 2 个正常路径 + 1 个异常路径）
+    output: lld_draft
+
+  - name: "LLD-2: 写详细设计文档"
+    tool: write_file
+    description: |
+      将 LLD-1 的结果写入：
+        skills/{skill-name}/references/LLD.md
+      使用 skills/skill-dev/references/DESIGN-TEMPLATE.md 中的详细设计模板。
+    input: lld_draft
+    output: lld_doc
+    commit: "skill({skill-name}): add LLD.md"
+
+# ────────────────────────────────────────────────
+# 阶段 4：开发实现
+# ────────────────────────────────────────────────
+
+  - name: "DEV-1: 生成 SKILL.md"
+    tool: write_file
+    description: |
+      基于详细设计，生成 skills/{skill-name}/SKILL.md。
+      注意：
+      - frontmatter 必须包含 L1 扩展字段（见 AGENTS.md Skill 迭代规范）
+      - name 和 description 是 OpenClaw 触发机制，description 必须完整描述触发条件
+      - 不要添加 README.md、INSTALLATION_GUIDE.md 等辅助文档
+      - version 初始为 "0.1.0-draft"，通过测试后升为 "1.0.0"
+    output: skill_md
+    commit: "skill({skill-name}): add SKILL.md v0.1.0-draft"
+
+  - name: "DEV-2: 实现 Scripts（如需要）"
+    tool: write_and_run
+    description: |
+      如 HLD 中确定需要 Script：
+      1. 在 skills/{skill-name}/scripts/ 下创建脚本
+      2. 实际运行脚本验证无 bug，输出与预期一致
+      3. 记录运行结果到 skills/{skill-name}/references/LLD.md 的测试记录区
+    condition: "HLD 中 needs_script == true"
+    commit: "skill({skill-name}): add scripts, verified"
+
+# ────────────────────────────────────────────────
+# 阶段 5：测试验收
+# ────────────────────────────────────────────────
+
+  - name: "TEST-1: 执行测试用例"
+    tool: run_and_record
+    description: |
+      按 LLD 中的测试用例逐一执行：
+      1. 正常路径测试（至少 2 个）
+      2. 异常路径测试（至少 1 个）
+      对每个测试用例记录：输入、预期输出、实际输出、是否通过。
+    output: test_results
+
+  - name: "TEST-2: 写测试报告"
+    tool: write_file
+    description: |
+      将测试结果追加到：
+        skills/{skill-name}/references/LLD.md 的 ## 测试记录 章节
+      格式：表格（用例ID | 输入 | 预期 | 实际 | 结果）
+    input: test_results
+    commit: "skill({skill-name}): add test results"
+
+  - name: "TEST-3: 测试通过门"
+    tool: ask
+    description: |
+      展示测试报告，确认：
+      - 所有正常路径通过？
+      - 异常路径处理正确？
+      - 用户对 Skill 行为满意？
+    gate: "所有测试通过且用户确认后方可发布"
+
+# ────────────────────────────────────────────────
+# 阶段 6：发布
+# ────────────────────────────────────────────────
+
+  - name: "REL-1: 版本升级"
+    tool: update_file
+    description: |
+      1. 将 SKILL.md frontmatter 中 version 从 "0.1.0-draft" 更新为 "1.0.0"
+      2. 将 status 从 "draft" 更新为 "active"
+      3. 将 updated_at 更新为当前日期
+    commit: "skill({skill-name}): release v1.0.0"
+
+  - name: "REL-2: 注册到 artifact_registry"
+    tool: update_file
+    description: |
+      更新 MEMORY.md 的 artifact_registry.skills_index：
+      - 填入 Skill 名称、路径、版本、状态、绑定工具数、commit hash、所属步骤
+    commit: "memory: register skill {skill-name} v1.0.0"
+
+  - name: "REL-3: 最终 git commit"
+    tool: run_command
+    description: |
+      执行最终提交，确保 workspace 干净：
+        git add skills/{skill-name}/ MEMORY.md
+        git commit -m "skill({skill-name}): complete dev cycle v1.0.0"
+      输出 git log --oneline -5 确认提交链完整。
